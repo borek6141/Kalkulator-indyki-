@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pasza indyki – mega kalkulator surowców (pełna wersja)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f4f4f4; }
+    header, footer { background: #2e7d32; color: white; padding: 15px; text-align: center; }
+    main { padding: 20px; max-width: 1400px; margin: auto; background: white; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 13px; }
+    th, td { border: 1px solid #ccc; padding: 6px; text-align: center; vertical-align: middle; }
+    th { background: #e8f5e9; }
+    input[type=number], input[type=text] { width: 90px; }
+    input[type=file] { width: 250px; }
+    .result { margin: 10px 0; padding: 10px; background: #e8f5e9; border-left: 5px solid #2e7d32; }
+    button { margin: 6px 8px 6px 0; padding: 8px 14px; background: #2e7d32; color: white; border: none; cursor: pointer; }
+    button:hover { background: #1b5e20; }
+    .phase-block { border: 1px solid #ccc; padding: 12px; margin-bottom: 20px; background: #fafafa; }
+    h2, h3 { color: #2e7d32; margin: 8px 0; }
+    .flex-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+    .small { font-size: 12px; color: #555; }
+    #summaryTable th, #summaryTable td { font-size: 12px; }
+    .warn { color: #b71c1c; font-weight: bold; }
+    .ok { color: #1b5e20; font-weight: bold; }
+    .info { font-size:12px; color:#333; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Pasza indyki – mega kalkulator surowców (pełna wersja)</h1>
+  <p class="small">Zliczanie kg/t, sumy dla stada, koszt, bilans względem norm, zapis/wczyt receptury i rozbudowany PDF</p>
+</header>
+
+<main>
+  <h2>1. Parametry stadne</h2>
+  <div class="flex-row">
+    <label>Liczba ptaków: <input type="number" id="birds" value="10000" min="1"></label>
+    <label>Waga docelowa (opcjonalnie, kg/szt): <input type="number" id="target_wt" value="" placeholder="np. 10" step="0.1"></label>
+    <button onclick="calcAll()">Oblicz wszystko</button>
+  </div>
+  <div id="totalOut" class="result"></div>
+
+  <h2>2. Ceny surowców (PLN/t)</h2>
+  <table id="priceTbl">
+    <tr><th>Surowiec</th><th>Cena</th></tr>
+    <tr><td>Pszenica paszowa</td><td><input type="number" id="cena_psz" value="700"></td></tr>
+    <tr><td>Kukurydza paszowa</td><td><input type="number" id="cena_kuk" value="879"></td></tr>
+    <tr><td>Jęczmień paszowy</td><td><input type="number" id="cena_jecz" value="671"></td></tr>
+    <tr><td>Żyto paszowe</td><td><input type="number" id="cena_zyto" value="650"></td></tr>
+    <tr><td>Owies paszowy</td><td><input type="number" id="cena_owies" value="600"></td></tr>
+    <tr><td>Śruta sojowa 44%</td><td><input type="number" id="cena_soj" value="1750"></td></tr>
+    <tr><td>Śruta rzepakowa</td><td><input type="number" id="cena_rzep" value="1200"></td></tr>
+    <tr><td>Śruta słonecznikowa</td><td><input type="number" id="cena_slonecznik" value="1150"></td></tr>
+    <tr><td>DDGS kukurydziany</td><td><input type="number" id="cena_ddgs" value="1050"></td></tr>
+    <tr><td>Gluten kukurydziany 60%</td><td><input type="number" id="cena_gluten" value="1800"></td></tr>
+    <tr><td>Groch łuskany</td><td><input type="number" id="cena_groch" value="815"></td></tr>
+    <tr><td>Bobik łuskany</td><td><input type="number" id="cena_bobik" value="800"></td></tr>
+    <tr><td>Łubin żółty</td><td><input type="number" id="cena_lubin" value="1300"></td></tr>
+    <tr><td>Mąka rybna 65%</td><td><input type="number" id="cena_ryb" value="4800"></td></tr>
+    <tr><td>Mączka mięsna 50%</td><td><input type="number" id="cena_miesna" value="3200"></td></tr>
+    <tr><td>Drożdże browarniane</td><td><input type="number" id="cena_drozdze" value="2200"></td></tr>
+    <tr><td>Łuska sojowa</td><td><input type="number" id="cena_luska_soj" value="550"></td></tr>
+    <tr><td>Łuska słonecznikowa</td><td><input type="number" id="cena_luska_sl" value="500"></td></tr>
+    <tr><td>Olej rzepakowy</td><td><input type="number" id="cena_olej_rz" value="4200"></td></tr>
+    <tr><td>Olej słonecznikowy</td><td><input type="number" id="cena_olej_sl" value="4300"></td></tr>
+    <tr><td>Tłuszcz drobiowy</td><td><input type="number" id="cena_tluszcz" value="3800"></td></tr>
+    <tr><td>Witamina E</td><td><input type="number" id="cena_wita_e" value="25000"></td></tr>
+    <tr><td>Lizyna HCl</td><td><input type="number" id="cena_lizyna" value="3200"></td></tr>
+    <tr><td>Metionina</td><td><input type="number" id="cena_met" value="2800"></td></tr>
+    <tr><td>Premix+add</td><td><input type="number" id="cena_premix" value="4500"></td></tr>
+  </table>
+
+  <hr>
+
+  <div id="phases"></div>
+
+  <h2>3. Normy docelowe (edytowalne)</h2>
+  <p class="small">Ustaw cele (np. wartości zalecane) dla każdej fazy. Porównanie pokaże OK / Za mało / Za dużo.</p>
+  <table id="targetsTbl">
+    <thead><tr><th>Faza</th><th>Protein % (target)</th><th>Energia MJ/kg (target)</th><th>Lizyna % (target)</th><th>Met+Cys % (target)</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>starter</td>
+        <td><input type="number" id="t_prot_starter" value="26" step="0.1"></td>
+        <td><input type="number" id="t_en_starter" value="12.5" step="0.1"></td>
+        <td><input type="number" id="t_lys_starter" value="1.6" step="0.01"></td>
+        <td><input type="number" id="t_met_starter" value="0.90" step="0.01"></td>
+      </tr>
+      <tr>
+        <td>grower</td>
+        <td><input type="number" id="t_prot_grower" value="22" step="0.1"></td>
+        <td><input type="number" id="t_en_grower" value="12.7" step="0.1"></td>
+        <td><input type="number" id="t_lys_grower" value="1.3" step="0.01"></td>
+        <td><input type="number" id="t_met_grower" value="0.70" step="0.01"></td>
+      </tr>
+      <tr>
+        <td>developer</td>
+        <td><input type="number" id="t_prot_developer" value="20" step="0.1"></td>
+        <td><input type="number" id="t_en_developer" value="13.0" step="0.1"></td>
+        <td><input type="number" id="t_lys_developer" value="1.05" step="0.01"></td>
+        <td><input type="number" id="t_met_developer" value="0.60" step="0.01"></td>
+      </tr>
+      <tr>
+        <td>finisher</td>
+        <td><input type="number" id="t_prot_finisher" value="18" step="0.1"></td>
+        <td><input type="number" id="t_en_finisher" value="13.2" step="0.1"></td>
+        <td><input type="number" id="t_lys_finisher" value="0.95" step="0.01"></td>
+        <td><input type="number" id="t_met_finisher" value="0.55" step="0.01"></td>
+      </tr>
+    </tbody>
+  </table>
+  <button onclick="calcAll()">Przelicz i porównaj do norm</button>
+
+  <hr>
+
+  <h2>4. Podsumowanie stada i składników</h2>
+  <div id="summaryOut" class="result"></div>
+  <table id="summaryTable">
+    <thead><tr><th>Surowiec</th><th>kg / t paszy (średnio faza)</th><th>Łącznie kg (wszystkie fazy)</th><th>Łącznie tony</th><th>Koszt łącznie (PLN)</th></tr></thead>
+    <tbody id="summaryBody"></tbody>
+  </table>
+
+  <div class="flex-row">
+    <button onclick="downloadPDF()">Pobierz rozbudowany PDF</button>
+    <button onclick="saveRecipe()">Zapisz recepturę (JSON)</button>
+    <label>Wczytaj recepturę:
+      <input type="file" id="loadFile" accept=".json" onchange="loadRecipe(event)">
+    </label>
+  </div>
+
+  <p class="info">Uwaga: domyślne wartości norm są orientacyjne i możesz je edytować. Zapis receptury utworzy plik JSON z aktualnymi % dla każdej fazy oraz cenami.</p>
+
+</main>
+
+<footer>
+  <p>© 2025 Pasza indyki – mega kalkulator surowców</p>
+</footer>
+
+<script>
+  // --- dane podstawowe (jak w Twojej wersji) ---
+  const intake = { starter: 0.6, grower: 1.4, developer: 2.5, finisher: 3.2 }; // kg dziennie / ptak
+  const days = { starter: 42, grower: 42, developer: 42, finisher: 28 }; // dni
+
+  const defaults = {
+    starter: { psz: 20, kuk: 20, jecz: 5, zyto: 0, owies: 0, soj: 30, rzep: 3, slonecznik: 0, ddgs: 0, gluten: 0, groch: 5, bobik: 0, lubin: 0, ryb: 5, miesna: 0, drozdze: 0, luska_soj: 0, luska_sl: 0, olej_rz: 2, olej_sl: 1, tluszcz: 0, wita_e: 0, lizyna: 0, met: 0, premix: 7 },
+    grower: { psz: 25, kuk: 25, jecz: 5, zyto: 0, owies: 0, soj: 22, rzep: 3, slonecznik: 2, ddgs: 2, gluten: 2, groch: 5, bobik: 2, lubin: 2, ryb: 3, miesna: 0, drozdze: 1, luska_soj: 1, luska_sl: 1, olej_rz: 2.5, olej_sl: 1, tluszcz: 0.5, wita_e: 0.02, lizyna: 0.1, met: 0.1, premix: 4.5 },
+    developer: { psz: 30, kuk: 25, jecz: 5, zyto: 0, owies: 0, soj: 18, rzep: 3, slonecznik: 3, ddgs: 3, gluten: 2, groch: 5, bobik: 2, lubin: 2, ryb: 2, miesna: 1, drozdze: 1, luska_soj: 1, luska_sl: 1, olej_rz: 3, olej_sl: 1.5, tluszcz: 1, wita_e: 0.02, lizyna: 0.1, met: 0.1, premix: 5.5 },
+    finisher: { psz: 32, kuk: 25, jecz: 5, zyto: 0, owies: 0, soj: 16, rzep: 3, slonecznik: 4, ddgs: 4, gluten: 2, groch: 5, bobik: 2, lubin: 2, ryb: 1.5, miesna: 1, drozdze: 1, luska_soj: 1, luska_sl: 1, olej_rz: 3, olej_sl: 2, tluszcz: 1, wita_e: 0.02, lizyna: 0.1, met: 0.1, premix: 5.5 }
+  };
+
+  const nutrients = {
+    psz: { p: 12, e: 12.5, l: 0.35, m: 0.25 },
+    kuk: { p: 8.5, e: 13.5, l: 0.25, m: 0.20 },
+    jecz: { p: 10, e: 12, l: 0.40, m: 0.25 },
+    zyto: { p: 10, e: 11.5, l: 0.35, m: 0.25 },
+    owies: { p: 11, e: 11, l: 0.40, m: 0.25 },
+    soj: { p: 44, e: 9.5, l: 2.8, m: 1.35 },
+    rzep: { p: 34, e: 7, l: 1.4, m: 0.75 },
+    slonecznik: { p: 30, e: 7.5, l: 1.1, m: 0.80 },
+    ddgs: { p: 28, e: 8.5, l: 0.9, m: 0.55 },
+    gluten: { p: 60, e: 13, l: 1.0, m: 1.2 },
+    groch: { p: 22, e: 8.5, l: 1.6, m: 0.60 },
+    bobik: { p: 25, e: 8.2, l: 1.7, m: 0.65 },
+    lubin: { p: 35, e: 8, l: 1.3, m: 0.70 },
+    ryb: { p: 65, e: 11, l: 4.5, m: 2.2 },
+    miesna: { p: 50, e: 10, l: 2.8, m: 1.4 },
+    drozdze: { p: 45, e: 9, l: 2.5, m: 1.2 },
+    luska_soj: { p: 12, e: 6, l: 0.5, m: 0.3 },
+    luska_sl: { p: 10, e: 5.5, l: 0.4, m: 0.25 },
+    olej_rz: { p: 0, e: 36, l: 0, m: 0 },
+    olej_sl: { p: 0, e: 36, l: 0, m: 0 },
+    tluszcz: { p: 0, e: 38, l: 0, m: 0 },
+    wita_e: { p: 0, e: 0, l: 0, m: 0 },
+    lizyna: { p: 0, e: 0, l: 0, m: 0 },
+    met: { p: 0, e: 0, l: 0, m: 0 },
+    premix: { p: 0, e: 0, l: 0, m: 0 }
+  };
+
+  const names = {
+    psz: 'Pszenica paszowa', kuk: 'Kukurydza paszowa', jecz: 'Jęczmień paszowy', zyto: 'Żyto paszowe', owies: 'Owies paszowy',
+    soj: 'Śruta sojowa 44%', rzep: 'Śruta rzepakowa', slonecznik: 'Śruta słonecznikowa', ddgs: 'DDGS kukurydziany', gluten: 'Gluten kukurydziany 60%',
+    groch: 'Groch łuskany', bobik: 'Bobik łuskany', lubin: 'Łubin żółty', ryb: 'Mąka rybna 65%', miesna: 'Mączka mięsna 50%', drozdze: 'Drożdże browarniane',
+    luska_soj: 'Łuska sojowa', luska_sl: 'Łuska słonecznikowa', olej_rz: 'Olej rzepakowy', olej_sl: 'Olej słonecznikowy', tluszcz: 'Tłuszcz drobiowy',
+    wita_e: 'Witamina E', lizyna: 'Lizyna HCl', met: 'Metionina', premix: 'Premix+add'
+  };
+
+  // --- budowanie UI faz ---
+  function buildPhase(phase) {
+    const d = defaults[phase];
+    let html = `<div class="phase-block"><h3>Faza: ${phase.toUpperCase()} (wiek: ${
+      phase === 'starter' ? '0-6' : phase === 'grower' ? '6-12' : phase === 'developer' ? '12-18' : '18-22'
+    } tydz.)</h3><table><thead><tr><th>Surowiec</th><th>%</th><th>kg/t paszy</th><th>Białko %</th><th>Energia MJ</th><th>Lizyna %</th><th>Met+Cys %</th></tr></thead><tbody>`;
+    for (let key in d) {
+      html += `<tr>
+        <td style="text-align:left;padding-left:8px">${names[key]}</td>
+        <td><input type="number" id="${phase}_${key}" value="${d[key]}" min="0" max="100" step="0.01" onchange="onChangeField('${phase}')"></td>
+        <td id="${phase}_${key}_kg">-</td>
+        <td>${nutrients[key].p}</td>
+        <td>${nutrients[key].e}</td>
+        <td>${nutrients[key].l}</td>
+        <td>${nutrients[key].m}</td>
+      </tr>`;
+    }
+    html += `</tbody></table><div id="${phase}_out" class="result"></div></div>`;
+    return html;
+  }
+
+  // wstawienie faz do DOM
+  const phasesList = ['starter','grower','developer','finisher'];
+  let phHtml = '';
+  for (let p of phasesList) phHtml += buildPhase(p);
+  document.getElementById('phases').innerHTML = phHtml;
+
+  // --- pomocnicze: odczyt cen z pola ---
+  function getPriceForKey(k) {
+    const el = document.getElementById('cena_' + k);
+    if (!el) return 0;
+    const v = parseFloat(el.value);
+    return isNaN(v) ? 0 : v;
+  }
+
+  // --- recalc pojedynczej fazy: zwraca obiekt podsumowania fazy ---
+  function recalcPhase(phase) {
+    const keys = Object.keys(defaults[phase]);
+    const p = {};
+    for (let k of keys) {
+      const el = document.getElementById(`${phase}_${k}`);
+      p[k] = el ? parseFloat(el.value || 0) : 0;
+    }
+
+    const sum = Object.values(p).reduce((a,b) => a + b, 0);
+    const outEl = document.getElementById(phase + '_out');
+    if (Math.abs(sum - 100) > 0.01) {
+      outEl.innerHTML = `<span class="warn">Suma procentów ≠ 100 (aktualnie: ${sum.toFixed(2)}%).</span>`;
+      // pokaż też kg/t w tabeli (jeśli możliwe)
+      for (let k of keys) {
+        const kgEl = document.getElementById(`${phase}_${k}_kg`);
+        if (kgEl) kgEl.innerText = ((p[k]||0) * 10).toFixed(2);
+      }
+      return { ok:false, phase, sum };
+    }
+
+    // liczymy składniki odżywcze i kg/t, koszt/t
+    let prot = 0, en = 0, lys = 0, met = 0;
+    const kgPerTon = {}; // kg per 1 tony paszy
+    for (let k of keys) {
+      const n = nutrients[k];
+      prot += (p[k] * (n.p || 0)) / 100;
+      en += (p[k] * (n.e || 0)) / 100;
+      lys += (p[k] * (n.l || 0)) / 100;
+      met += (p[k] * (n.m || 0)) / 100;
+      kgPerTon[k] = (p[k] * 10); // kg per 1000 kg
+      const kgEl = document.getElementById(`${phase}_${k}_kg`);
+      if (kgEl) kgEl.innerText = kgPerTon[k].toFixed(2);
+    }
+
+    // koszt 1 tony paszy (PLN/t)
+    let costPerTon = 0;
+    for (let k of keys) {
+      const price = getPriceForKey(k);
+      costPerTon += (p[k] * price / 100);
+    }
+
+    // budujemy czytelne podsumowanie oraz porównanie z normami (później)
+    outEl.innerHTML = `
+      Białko: <b>${prot.toFixed(2)} %</b> |
+      Energia: <b>${en.toFixed(2)} MJ/kg</b> |
+      Lizyna: <b>${lys.toFixed(3)} %</b> |
+      Met+Cys: <b>${met.toFixed(3)} %</b><br>
+      Koszt paszy: <b>${costPerTon.toFixed(0)} PLN/t</b>
+      <br><b>Udział składników na 1 tonę (kg):</b><br>
+      ${keys.map(k => `${names[k]}: <b>${kgPerTon[k].toFixed(2)} kg</b>`).join('<br>')}
+    `;
+
+    return {
+      ok: true,
+      phase,
+      sum,
+      prot, en, lys, met,
+      kgPerTon,
+      costPerTon
+    };
+  }
+
+  // --- zbiorcze obliczenia i podsumowania stada ---
+  function calcAll() {
+    // recalc wszystkich faz
+    const phaseSummaries = {};
+    let allOk = true;
+    for (let p of phasesList) {
+      const s = recalcPhase(p);
+      phaseSummaries[p] = s;
+      if (!s.ok) allOk = false;
+    }
+
+    // obliczenia dla stada
+    const birds = parseInt(document.getElementById('birds').value) || 0;
+    // total feed per phase (t)
+    const phaseFeedTons = {};
+    let totalFeedTons = 0;
+    for (let p of phasesList) {
+      const tons = (birds * intake[p] * days[p]) / 1000;
+      phaseFeedTons[p] = tons;
+      totalFeedTons += tons;
+    }
+
+    // sumy surowców przez wszystkie fazy (kg) i koszty
+    const ingredientKeys = Object.keys(defaults.starter); // zakładamy, że wszystkie fazy mają te same klucze
+    const totals = {}; // totals[k] = {kg:..., cost:...}
+    for (let k of ingredientKeys) totals[k] = { kg: 0, cost: 0 };
+
+    let costTotalPLN = 0;
+    for (let p of phasesList) {
+      const s = phaseSummaries[p];
+      if (!s.ok) continue;
+      for (let k of ingredientKeys) {
+        const kgPerTon = s.kgPerTon[k] || 0; // kg na tonę w tej fazie
+        const phaseTons = phaseFeedTons[p];
+        const kgTotalForPhase = kgPerTon * phaseTons; // kg
+        totals[k].kg += kgTotalForPhase;
+        // koszt: stosujemy cenę surowca * ilość(t) /1000 => (price PLN/t * kg/1000)
+        const price = getPriceForKey(k);
+        totals[k].cost += (price * kgTotalForPhase / 1000);
+      }
+      costTotalPLN += s.costPerTon * phaseFeedTons[p];
+    }
+
+    // Przygotuj tabelę podsumowującą
+    const summaryBody = document.getElementById('summaryBody');
+    summaryBody.innerHTML = '';
+    for (let k of ingredientKeys) {
+      const kgAll = totals[k].kg;
+      const tAll = kgAll / 1000;
+      const cost = totals[k].cost;
+      // średnie kg/t (waga średnia po fazach) — policzymy jako (sum(kg w fazie) / sum(tons in fazie))
+      let kgPerT_avg = 0;
+      let numerator = 0, denom = 0;
+      for (let p of phasesList) {
+        const s = phaseSummaries[p];
+        if (!s.ok) continue;
+        const kgpt = s.kgPerTon[k] || 0;
+        const phaseTons = phaseFeedTons[p];
+        numerator += kgpt * phaseTons;
+        denom += phaseTons;
+      }
+      if (denom > 0) kgPerT_avg = numerator / denom;
+      const row = document.createElement('tr');
+      row.innerHTML = `<td style="text-align:left;padding-left:8px">${names[k]}</td>
+                       <td>${kgPerT_avg.toFixed(2)}</td>
+                       <td>${kgAll.toFixed(2)}</td>
+                       <td>${tAll.toFixed(3)}</td>
+                       <td>${cost.toFixed(2)}</td>`;
+      summaryBody.appendChild(row);
+    }
+
+    // Wyświetl ogólne podsumowanie
+    const totalOut = document.getElementById('totalOut');
+    totalOut.innerHTML = `Całkowite zapotrzebowanie paszy (0-22 tydz.): <b>${totalFeedTons.toFixed(2)} t</b><br>
+      Koszt żywienia całego stada (szacunkowo): <b>${costTotalPLN.toFixed(2)} PLN</b> (sumarycznie).`;
+
+    // PORÓWNANIE DO NORM: dla każdej fazy pokaż status OK / Za mało / Za dużo
+    const compareResults = [];
+    for (let p of phasesList) {
+      const s = phaseSummaries[p];
+      if (!s.ok) {
+        compareResults.push({ phase: p, note: 'Błąd: suma % ≠ 100' });
+        continue;
+      }
+      // odczyt celów
+      const protTarget = parseFloat(document.getElementById(`t_prot_${p}`).value);
+      const enTarget = parseFloat(document.getElementById(`t_en_${p}`).value);
+      const lysTarget = parseFloat(document.getElementById(`t_lys_${p}`).value);
+      const metTarget = parseFloat(document.getElementById(`t_met_${p}`).value);
+
+      function comp(val, target) {
+        if (isNaN(target)) return 'Brak celu';
+        const diff = val - target;
+        const pct = (diff / target) * 100;
+        if (Math.abs(pct) <= 3) return { status: 'OK', diff: diff.toFixed(3) };
+        if (diff < 0) return { status: 'ZA MAŁO', diff: diff.toFixed(3) };
+        return { status: 'ZA DUŻO', diff: diff.toFixed(3) };
+      }
+
+      const protCmp = comp(s.prot, protTarget);
+      const enCmp = comp(s.en, enTarget);
+      const lysCmp = comp(s.lys, lysTarget);
+      const metCmp = comp(s.met, metTarget);
+
+      compareResults.push({
+        phase: p,
+        prot: protCmp,
+        en: enCmp,
+        lys: lysCmp,
+        met: metCmp
+      });
+    }
+
+    // Dodaj porównanie do sekcji summaryOut
+    const summaryOut = document.getElementById('summaryOut');
+    let compareHtml = '<b>Porównanie do norm (target):</b><br>';
+    for (let r of compareResults) {
+      if (r.note) {
+        compareHtml += `<b>${r.phase.toUpperCase()}:</b> <span class="warn">${r.note}</span><br>`;
+        continue;
+      }
+      function statHtml(x) {
+        if (typeof x === 'string') return x;
+        const cls = (x.status === 'OK') ? 'ok' : 'warn';
+        return `<span class="${cls}">${x.status}</span> (Δ=${x.diff})`;
+      }
+      compareHtml += `<b>${r.phase.toUpperCase()}:</b> Białko: ${statHtml(r.prot)} | Energia: ${statHtml(r.en)} | Lizyna: ${statHtml(r.lys)} | Met+Cys: ${statHtml(r.met)}<br>`;
+    }
+    summaryOut.innerHTML = compareHtml;
+
+    // zwróć użyteczne dane
+    return {
+      phaseSummaries, phaseFeedTons, totalFeedTons, totals, costTotalPLN
+    };
+  }
+
+  function onChangeField(phase) {
+    // natychmiast przelicz tylko fazę i potem całość
+    recalcPhase(phase);
+    calcAll();
+  }
+
+  // --- zapis i wczytywanie receptur (JSON) ---
+  function saveRecipe() {
+    // zbuduj obiekt zawierający % dla każdej fazy + ceny + meta
+    const recipe = { phases: {}, prices: {}, meta: { created: new Date().toISOString() } };
+    for (let p of phasesList) {
+      recipe.phases[p] = {};
+      for (let k of Object.keys(defaults[p])) {
+        recipe.phases[p][k] = parseFloat(document.getElementById(`${p}_${k}`).value || 0);
+      }
+    }
+    // ceny
+    const allKeys = Object.keys(defaults.starter);
+    for (let k of allKeys) recipe.prices[k] = getPriceForKey(k);
+
+    // zapisz do pliku JSON
+    const blob = new Blob([JSON.stringify(recipe, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `receptura_pasza_${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function loadRecipe(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (!data.phases) throw new Error('Brak sekcji "phases"');
+        // wczytaj wartości do pól
+        for (let p of Object.keys(data.phases)) {
+          if (!phasesList.includes(p)) continue;
+          for (let k of Object.keys(data.phases[p])) {
+            const el = document.getElementById(`${p}_${k}`);
+            if (el) el.value = data.phases[p][k];
+          }
+        }
+        // ceny
+        if (data.prices) {
+          for (let k of Object.keys(data.prices)) {
+            const el = document.getElementById('cena_' + k);
+            if (el) el.value = data.prices[k];
+          }
+        }
+        // przelicz
+        calcAll();
+        alert('Receptura wczytana poprawnie.');
+      } catch (err) {
+        alert('Błąd wczytywania pliku: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+    // wyczyść input pliku, żeby można było wczytać ten sam plik ponownie
+    event.target.value = '';
+  }
+
+  // --- rozbudowany PDF ---
+  function downloadPDF() {
+    const result = calcAll(); // upewnij się, że mamy aktualne dane
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    const left = 40;
+    let y = 40;
+    doc.setFontSize(16);
+    doc.text('Pasza indyki – rozbudowany raport', left, y);
+    y += 22;
+    doc.setFontSize(10);
+    doc.text(`Data: ${new Date().toLocaleString()}`, left, y);
+    y += 18;
+    const birds = parseInt(document.getElementById('birds').value) || 0;
+    doc.text(`Liczba ptaków: ${birds}`, left, y);
+    y += 16;
+    doc.text(`Całkowite zapotrzebowanie paszy (0-22 tyg.): ${result.totalFeedTons.toFixed(2)} t`, left, y);
+    y += 20;
+
+    // dla każdej fazy: % tabela + kg/t + prot/en/lys/met + koszt/t + faza tony
+    for (let p of phasesList) {
+      const s = result.phaseSummaries[p];
+      if (!s || !s.ok) {
+        doc.setFontSize(11);
+        doc.text(`${p.toUpperCase()}: błąd - suma % ≠ 100`, left, y);
+        y += 18;
+        continue;
+      }
+      doc.setFontSize(12);
+      doc.text(`${p.toUpperCase()} (t paszy): ${result.phaseFeedTons[p].toFixed(3)} t`, left, y);
+      y += 14;
+      doc.setFontSize(10);
+      doc.text(`Białko: ${s.prot.toFixed(2)}% | Energia: ${s.en.toFixed(2)} MJ/kg | Lizyna: ${s.lys.toFixed(3)}% | Met+Cys: ${s.met.toFixed(3)}% | Koszt: ${s.costPerTon.toFixed(0)} PLN/t`, left, y);
+      y += 14;
+
+      // tabela surowców dla fazy (lista)
+      const keys = Object.keys(s.kgPerTon);
+      let line = '';
+      for (let k of keys) {
+        const label = names[k];
+        const kgpt = s.kgPerTon[k].toFixed(2);
+        line += `${label}: ${kgpt} kg  `;
+        if (line.length > 80) {
+          doc.text(line, left+10, y);
+          y += 12;
+          line = '';
+        }
+        if (y > 760) { doc.addPage(); y = 40; }
+      }
+      if (line.length) { doc.text(line, left+10, y); y += 16; }
+      y += 6;
+      if (y > 760) { doc.addPage(); y = 40; }
+    }
+
+    // podsumowanie łącznych surowców
+    doc.setFontSize(12);
+    doc.text('Łączne zużycie surowców (wszystkie fazy):', left, y); y += 14;
+    doc.setFontSize(10);
+    // tabela: nazwa | kg | tony | koszt
+    const header = ['Surowiec','kg','t','koszt (PLN)'];
+    let tableY = y;
+    doc.text(header.join('   '), left, tableY); tableY += 12;
+    for (let row of document.querySelectorAll('#summaryBody tr')) {
+      const cols = Array.from(row.children).map(td => td.innerText);
+      const line = `${cols[0]}   ${cols[1]}   ${cols[2]}   ${cols[4]}`;
+      doc.text(line, left, tableY);
+      tableY += 12;
+      if (tableY > 760) { doc.addPage(); tableY = 40; }
+    }
+    y = tableY + 12;
+    doc.setFontSize(11);
+    doc.text(`Szacunkowy koszt żywienia stada (0-22 tyg.): ${result.costTotalPLN.toFixed(2)} PLN`, left, y);
+    y += 18;
+
+    // porównanie do norm
+    doc.setFontSize(12);
+    doc.text('Porównanie do norm (target):', left, y); y += 14;
+    doc.setFontSize(10);
+    const compHtml = document.getElementById('summaryOut').innerText.split('\n');
+    for (let line of compHtml) {
+      doc.text(line, left + 6, y);
+      y += 12;
+      if (y > 760) { doc.addPage(); y = 40; }
+    }
+
+    doc.save(`raport_pasza_indyki_${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.pdf`);
+  }
+
+  // inicjalne wywołanie
+  calcAll();
+
+</script>
+</body>
+</html>
